@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO Meta Tags -->
+    <title>FoodLink - Home-Cooked Meals in Nigeria (NAFDAC Verified)</title>
+    <meta name="description" content="Taste the best home-cooked food in Nigeria. FoodLink connects you to NAFDAC & CAC verified kitchens nearby. See *exactly* when food was prepared. Order ready-to-eat jollof, amala, & more, or pre-order fresh meals. Eat local, reduce food waste.">
+    <meta name="keywords" content="home-cooked food, Nigeria, Lagos, Abuja, Kubwa, NAFDAC, CAC, food delivery, P2P food, reduce food waste, FoodLink, jollof rice, amala, egusi, pre-order, suya, food freshness">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/jpeg" href="https://static.wixstatic.com/media/cfe6d1_ea054ff71bc542338cc0afbca499036a~mv2.jpg">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet.js for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Custom Styles and Fonts -->
+    <style>
+        /* Use Inter font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Animated gradient background */
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .animated-gradient {
+            background-size: 200% 200%;
+            animation: gradient-animation 10s ease infinite;
+        }
+        
+        /* Page transition */
+        .page-section {
+            display: none; /* Hidden by default */
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .page-section.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Card load-in animation */
+        .meal-card {
+            animation: fadeInUp 0.5s ease-out;
+            animation-fill-mode: both;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Freshness pulse animation */
+        @keyframes pulse-green {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .7; }
+        }
+        .pulse-fresh {
+            animation: pulse-green 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Modal styles */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0, 0, 0, 0.5); animation: fadeInModal 0.3s; }
+        .modal.active { display: flex; align-items: center; justify-content: center; }
+        .modal-content { animation: slideInModal 0.3s; }
+        @keyframes fadeInModal { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideInModal { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Tab styles */
+        .tab-content, .meal-tab-content, .profile-tab-content { display: none; }
+        .tab-content.active, .meal-tab-content.active, .profile-tab-content.active { display: block; }
+        
+        .meal-tab-link.active { @apply bg-orange-50 text-orange-600 border-orange-300; }
+        .profile-tab-link.active { @apply border-red-600 text-red-600; }
+        
+        /* Leaflet map height */
+        #map { height: 400px; border-radius: 0.5rem; z-index: 10; }
+        
+        /* Custom soft button */
+        .btn-soft { @apply py-2 px-5 rounded-lg shadow-md font-semibold text-white transition-all duration-300 transform hover:scale-105 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2; }
+        
+        /* New "savoury" gradients */
+        .btn-gradient-primary {
+             @apply btn-soft bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 focus:ring-red-500;
+        }
+        .btn-gradient-secondary {
+             @apply btn-soft bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 focus:ring-green-500;
+        }
+        
+        /* Verification tick icon */
+        .tick-icon { @apply w-5 h-5 inline-block mr-1 text-white rounded-full p-0.5; }
+        
+        /* Social Proof Pop-up */
+        #social-proof { transition: all 0.5s ease-in-out; }
+        #social-proof.show { transform: translateY(0); opacity: 1; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Header & Navigation -->
+    <header class="bg-white/90 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <a href="#" class="flex-shrink-0 flex items-center" onclick="showPage('home')">
+                    <img class="h-10 w-auto" src="https://static.wixstatic.com/media/cfe6d1_ea054ff71bc542338cc0afbca499036a~mv2.jpg" alt="FoodLink Logo">
+                </a>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex md:items-center md:space-x-8">
+                    <a href="#" class="nav-link text-gray-600 hover:text-red-600 transition-colors" data-page="home">Home</a>
+                    <a href="#" class="nav-link text-gray-600 hover:text-red-600 transition-colors" data-page="nearby">Ready Meals Nearby</a>
+                    <a href="#" class="nav-link text-gray-600 hover:text-red-600 transition-colors" data-page="reviews">Reviews</a>
+                    <a href="#" class="nav-link text-gray-600 hover:text-red-600 transition-colors" data-page="seller">Become a Seller</a>
+                    <button id="auth-button" onclick="showModal('authModal')" class="btn-gradient-primary">
+                        Sign Up / Login
+                    </button>
+                </div>
+                
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-button" class="text-gray-600 hover:text-gray-800 focus:outline-none">
+                        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Mobile Menu (Dropdown) -->
+            <div id="mobile-menu" class="md:hidden hidden pb-4">
+                <a href="#" class="nav-link block py-2 px-4 text-gray-600 hover:bg-gray-100 rounded" data-page="home">Home</a>
+                <a href="#" class="nav-link block py-2 px-4 text-gray-600 hover:bg-gray-100 rounded" data-page="nearby">Ready Meals Nearby</a>
+                <a href="#" class="nav-link block py-2 px-4 text-gray-600 hover:bg-gray-100 rounded" data-page="reviews">Reviews</a>
+                <a href="#" class="nav-link block py-2 px-4 text-gray-600 hover:bg-gray-100 rounded" data-page="seller">Become a Seller</a>
+                <button onclick="showModal('authModal')" class="w-full text-left block py-2 px-4 text-gray-600 hover:bg-gray-100 rounded mt-2">
+                    Sign Up / Login
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+        <!-- ======================= -->
+        <!--      Home Page          -->
+        <!-- ======================= -->
+        <section id="home" class="page-section active">
+            <!-- Hero Section -->
+            <div class="relative rounded-xl overflow-hidden p-8 md:p-16 text-center text-white animated-gradient bg-gradient-to-br from-orange-500 via-red-600 to-yellow-500">
+                <h1 class="text-4xl md:text-6xl font-extrabold mb-4 drop-shadow-md">Real Home Food, Real Freshness.</h1>
+                <p class="text-lg md:text-xl mb-8 max-w-3xl mx-auto drop-shadow-sm">See exactly when your meal was cooked. Connect with NAFDAC & CAC verified kitchens in Nigeria.</p>
+                <div class="relative max-w-lg mx-auto">
+                    <input type="text" placeholder="Search for jollof, amala, egusi soup..." class="w-full py-3 px-5 rounded-lg text-gray-800 shadow-lg focus:outline-none focus:ring-4 focus:ring-red-300">
+                    <button class="absolute right-2 top-1/2 -translate-y-1/2 btn-gradient-primary">
+                        Search
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Stats Section -->
+            <div class="py-12 bg-white rounded-lg shadow-md -mt-10 mx-auto max-w-6xl relative z-10">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="text-center px-2 transform transition-transform hover:scale-105">
+                        <p class="text-3xl md:text-4xl font-bold text-green-600">10,500+</p>
+                        <p class="text-sm md:text-lg text-gray-600">Orders Served</p>
+                    </div>
+                    <div class="text-center px-2 border-l border-gray-200 transform transition-transform hover:scale-105">
+                        <p class="text-3xl md:text-4xl font-bold text-blue-600">1,200+</p>
+                        <p class="text-sm md:text-lg text-gray-600">Active Home Kitchens</p>
+                    </div>
+                    <div class="text-center px-2 border-l border-gray-200 transform transition-transform hover:scale-105">
+                        <p class="text-3xl md:text-4xl font-bold text-green-600">450+</p>
+                        <p class="text-sm md:text-lg text-gray-600">NAFDAC Verified</p>
+                    </div>
+                    <div class="text-center px-2 border-l border-gray-200 transform transition-transform hover:scale-105">
+                        <p class="text-3xl md:text-4xl font-bold text-yellow-500">750+</p>
+                        <p class="text-sm md:text-lg text-gray-600">New Kitchens</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Featured Meals Section -->
+            <div class="pt-16">
+                <h2 class="text-3xl font-bold text-center mb-6">Find Your Next Meal</h2>
+                
+                <!-- Meal Tabs -->
+                <div class="text-center mb-8">
+                    <div class="inline-flex rounded-lg shadow-sm">
+                        <button class="meal-tab-link active py-2 px-6 rounded-l-lg bg-white border border-gray-200 text-orange-600 font-semibold" data-tab="ready-now">
+                            Ready Now
+                        </button>
+                        <button class="meal-tab-link py-2 px-6 rounded-r-lg bg-white border border-gray-200 text-gray-500 font-semibold" data-tab="pre-order">
+                            Pre-order
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Ready Now Content -->
+                <div id="ready-now" class="meal-tab-content active">
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        
+                        <!-- Meal Card 1 (Fresh) -->
+                        <div class="meal-card bg-white rounded-lg shadow-lg overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 group" style="animation-delay: 100ms;">
+                            <div class="relative">
+                                <img src="https://images.unsplash.com/photo-1563379926898-05f4575a457f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=800&q=80" 
+                                     onerror="this.src='https://placehold.co/800x600/e2e8f0/64748b?text=Jollof+Rice'"
+                                     alt="A delicious plate of Jollof rice" class="h-56 w-full object-cover transform transition-transform duration-500 group-hover:scale-110">
+                                <!-- DYNAMIC FRESHNESS STATUS -->
+                                <div class="freshness-status absolute top-2 left-2" data-prepare-time="2025-10-28T08:15:00+01:00">
+                                    <!-- Content inserted by JS -->
+                                </div>
+                                <button onclick="showVideo('Bisi\'s Kitchen')" class="absolute bottom-4 left-4 btn-soft bg-black/70 text-white backdrop-blur-sm py-1 px-3 hover:bg-black">
+                                    Watch 24h Video
+                                </button>
+                            </div>
+                            <div class="p-6">
+                                <h3 class="text-2xl font-bold mb-2 cursor-pointer truncate transition-colors group-hover:text-red-600" onclick="showPage('seller-profile')">Smoky Jollof Rice</h3>
+                                <p class="text-gray-600 mb-3">By <span class="font-semibold text-blue-600 cursor-pointer" onclick="showPage('seller-profile')">Bisi's Kitchen</span></p>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <span class="flex items-center text-xs font-medium bg-green-100 text-green-700 py-1 px-2 rounded-full">NAFDAC</span>
+                                    <span class="flex items-center text-xs font-medium bg-blue-100 text-blue-700 py-1 px-2 rounded-full">CAC</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-2xl font-bold text-green-600">₦2,500</span>
+                                    <span class="text-gray-500">(3 portions left)</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Meal Card 2 (Refrigerated) -->
+                        <div class="meal-card bg-white rounded-lg shadow-lg overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 group" style="animation-delay: 200ms;">
+                            <div class="relative">
+                                <img src="https://images.unsplash.com/photo-1604130082760-e478ce131758?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=800&q=80" 
+                                     onerror="this.src='https://placehold.co/800x600/e2e8f0/64748b?text=Amala+&+Ewedu'"
+                                     alt="A bowl of amala and ewedu soup" class="h-56 w-full object-cover transform transition-transform duration-500 group-hover:scale-110">
+                                <!-- DYNAMIC FRESHNESS STATUS -->
+                                <div class="freshness-status absolute top-2 left-2" data-prepare-time="2025-10-27T19:00:00+01:00">
+                                    <!-- Content inserted by JS -->
+                                </div>
+                                <button onclick="showVideo('Tunde\'s Pots')" class="absolute bottom-4 left-4 btn-soft bg-black/70 text-white backdrop-blur-sm py-1 px-3 hover:bg-black">
+                                    Watch 24h Video
+                                </button>
+                            </div>
+                            <div class="p-6">
+                                <h3 class="text-2xl font-bold mb-2 cursor-pointer truncate transition-colors group-hover:text-red-600" onclick="showPage('seller-profile')">Amala & Gbegiri</h3>
+                                <p class="text-gray-600 mb-3">By <span class="font-semibold text-blue-600 cursor-pointer" onclick="showPage('seller-profile')">Tunde's Pots</span></p>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <span class="flex items-center text-xs font-medium bg-yellow-100 text-yellow-800 py-1 px-2 rounded-full">New Seller</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-2xl font-bold text-green-600">₦1,800</span>
+                                    <span class="text-gray-500">(5 portions left)</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Meal Card 3 (Fresh this morning) -->
+                        <div class="meal-card bg-white rounded-lg shadow-lg overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 group" style="animation-delay: 300ms;">
+                            <div class="relative">
+                                <img src="https://placehold.co/800x600/facc15/44403c?text=Chicken+Pie" 
+                                     onerror="this.src='https://placehold.co/800x600/e2e8f0/64748b?text=Chicken+Pie'"
+                                     alt="A box of fresh chicken pies" class="h-56 w-full object-cover transform transition-transform duration-500 group-hover:scale-110">
+                                <!-- DYNAMIC FRESHNESS STATUS -->
+                                <div class="freshness-status absolute top-2 left-2" data-prepare-time="2025-10-28T06:30:00+01:00">
+                                    <!-- Content inserted by JS -->
+                                </div>
+                            </div>
+                            <div class="p-6">
+                                <h3 class="text-2xl font-bold mb-2 cursor-pointer truncate transition-colors group-hover:text-red-600" onclick="showPage('seller-profile')">Fresh Chicken Pies</h3>
+                                <p class="text-gray-600 mb-3">By <span class="font-semibold text-blue-600 cursor-pointer" onclick="showPage('seller-profile')">Pie Perfection</span></p>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <span class="flex items-center text-xs font-medium bg-blue-100 text-blue-700 py-1 px-2 rounded-full">CAC</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-2xl font-bold text-green-600">₦700 / each</span>
+                                    <span class="text-gray-500">(12 left)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Pre-order Content -->
+                <div id="pre-order" class="meal-tab-content">
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <!-- Pre-order Card 1 -->
+                        <div class="meal-card bg-white rounded-lg shadow-lg overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 group">
+                            <div class="relative">
+                                <img src="https://images.unsplash.com/photo-1600913912621-6d75b36873c5?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=800&q=80" 
+                                     onerror="this.src='https://placehold.co/800x600/e2e8f0/64748b?text=Efo+Riro'"
+                                     alt="A rich bowl of Efo Riro soup" class="h-56 w-full object-cover transform transition-transform duration-500 group-hover:scale-110">
+                                <span class="absolute top-2 left-2 bg-blue-600 text-white py-1 px-3 rounded-full text-xs font-bold">Cooked Fresh for You</span>
+                            </div>
+                            <div class="p-6">
+                                <h3 class="text-2xl font-bold mb-2 cursor-pointer truncate transition-colors group-hover:text-red-600" onclick="showPage('seller-profile')">Efo Riro & Pounded Yam</h3>
+                                <p class="text-gray-600 mb-3">By <span class="font-semibold text-blue-600 cursor-pointer" onclick="showPage('seller-profile')">Bisi's Kitchen</span></p>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <span class="flex items-center text-xs font-medium bg-green-100 text-green-700 py-1 px-2 rounded-full">NAFDAC</span>
+                                    <span class="flex items-center text-xs font-medium bg-blue-100 text-blue-700 py-1 px-2 rounded-full">CAC</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-2xl font-bold text-green-600">₦3,500</span>
+                                    <span class="text-blue-600 font-semibold text-right">Order by 4 PM</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Pre-order Card 2 -->
+                        <div class="meal-card bg-white rounded-lg shadow-lg overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 group">
+                             <div class="relative">
+                                <img src="https://placehold.co/800x600/a3e635/44403c?text=Edikang+Ikong" 
+                                     onerror="this.src='https://placehold.co/800x600/e2e8f0/64748b?text=Edikang+Ikong'"
+                                     alt="A pot of Edikang Ikong soup" class="h-56 w-full object-cover transform transition-transform duration-500 group-hover:scale-110">
+                                <span class="absolute top-2 left-2 bg-blue-600 text-white py-1 px-3 rounded-full text-xs font-bold">Cooked Fresh for You</span>
+                            </div>
+                            <div class="p-6">
+                                <h3 class="text-2xl font-bold mb-2 cursor-pointer truncate transition-colors group-hover:text-red-600" onclick="showPage('seller-profile')">Edikang Ikong Soup (2 Litre)</h3>
+                                <p class="text-gray-600 mb-3">By <span class="font-semibold text-blue-600 cursor-pointer" onclick="showPage('seller-profile')">Mama's Joy</span></p>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <span class="flex items-center text-xs font-medium bg-green-100 text-green-700 py-1 px-2 rounded-full">NAFDAC</span>
+                                    <span class="flex items-center text-xs font-medium bg-cyan-100 text-cyan-700 py-1 px-2 rounded-full">Hygiene</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-2xl font-bold text-green-600">₦7,000</span>
+                                    <span class="text-blue-600 font-semibold text-right">Ready in 3 hours</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= -->
+        <!--  Ready Meals Nearby Page -->
+        <!-- ======================= -->
+        <section id="nearby" class="page-section">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-center mb-8">Ready Meals Near You</h1>
+            <p class="text-center text-lg text-gray-600 mb-8">Based on your location in <span class="font-semibold">Kubwa, FCT</span>. Move the map to explore.</p>
+            
+            <!-- Map Container -->
+            <div id="map" class="w-full shadow-lg rounded-lg mb-8"></div>
+            
+            <!-- Nearby List -->
+            <h2 class="text-2xl font-bold mb-4">Showing results near you:</h2>
+            <div class="space-y-4">
+                <!-- Nearby Item 1 (Fresh) -->
+                <div class="flex flex-col md:flex-row items-start md:items-center bg-white p-4 rounded-lg shadow-md transition-shadow hover:shadow-lg gap-4">
+                    <img src="https://images.unsplash.com/photo-1563379926898-05f4575a457f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=200&q=80" 
+                         onerror="this.src='https://placehold.co/100x100/e2e8f0/64748b?text=Jollof'"
+                         alt="Jollof" class="h-24 w-full md:h-20 md:w-20 rounded-lg object-cover">
+                    <div class="flex-1">
+                        <h3 class="text-xl font-semibold cursor-pointer hover:text-red-600" onclick="showPage('seller-profile')">Smoky Jollof Rice (3 left)</h3>
+                        <p class="text-gray-600">By <span class="font-medium text-blue-600 cursor-pointer" onclick="showPage('seller-profile')">Bisi's Kitchen</span> - 0.4km away</p>
+                        <div class="freshness-status mt-2" data-prepare-time="2025-10-28T08:15:00+01:00">
+                           <!-- JS will populate this -->
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-start md:items-end w-full md:w-auto">
+                        <span class="text-xl font-bold text-green-600 mb-2">₦2,500</span>
+                        <button class="w-full md:w-auto btn-gradient-primary">Order Now</button>
+                    </div>
+                </div>
+                <!-- Nearby Item 2 (Refrigerated) -->
+                <div class="flex flex-col md:flex-row items-start md:items-center bg-white p-4 rounded-lg shadow-md transition-shadow hover:shadow-lg gap-4">
+                    <img src="https://images.unsplash.com/photo-1604130082760-e478ce131758?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=200&q=80" 
+                         onerror="this.src='https://placehold.co/100x100/e2e8f0/64748b?text=Amala'"
+                         alt="Amala" class="h-24 w-full md:h-20 md:w-20 rounded-lg object-cover">
+                    <div class="flex-1">
+                        <h3 class="text-xl font-semibold cursor-pointer hover:text-red-600" onclick="showPage('seller-profile')">Amala & Gbegiri (5 left)</h3>
+                        <p class="text-gray-600">By <span class="font-medium text-blue-600 cursor-pointer" onclick="showPage('seller-profile')">Tunde's Pots</span> - 0.7km away</p>
+                        <div class="freshness-status mt-2" data-prepare-time="2025-10-27T19:00:00+01:00">
+                           <!-- JS will populate this -->
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-start md:items-end w-full md:w-auto">
+                        <span class="text-xl font-bold text-green-600 mb-2">₦1,800</span>
+                        <button class="w-full md:w-auto btn-gradient-primary">Order Now</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= -->
+        <!--      Reviews Page       -->
+        <!-- ======================= -->
+        <section id="reviews" class="page-section">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-center mb-12">What Our Foodies Say</h1>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Review Card 1 -->
+                <div class="bg-white rounded-lg shadow-lg p-6 meal-card" style="animation-delay: 100ms;">
+                    <div class="flex items-center mb-4">
+                        <img src="https://images.unsplash.com/photo-1557862921-37829c790f19?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=200&q=80"
+                             onerror="this.src='https://placehold.co/100x100/e2e8f0/64748b?text=User'"
+                             alt="User avatar" class="h-12 w-12 rounded-full object-cover mr-4">
+                        <div>
+                            <h4 class="font-semibold text-lg">David Okon</h4>
+                            <p class="text-gray-500 text-sm">on "Bisi's Kitchen"</p>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-yellow-500">★★★★★</span>
+                    </div>
+                    <p class="text-gray-700 italic">"The Jollof was just like my grandmother's! I love that I could see it was made 30 mins ago. It was still hot! Bisi is NAFDAC verified so I felt very safe ordering."</p>
+                </div>
+                <!-- Review Card 2 -->
+                <div class="bg-white rounded-lg shadow-lg p-6 meal-card" style="animation-delay: 200ms;">
+                    <div class="flex items-center mb-4">
+                        <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=200&q=80" 
+                             onerror="this.src='https://placehold.co/100x100/e2e8f0/64748b?text=User'"
+                             alt="User avatar" class="h-12 w-12 rounded-full object-cover mr-4">
+                        <div>
+                            <h4 class="font-semibold text-lg">Aisha Bello</h4>
+                            <p class="text-gray-500 text-sm">on "Mallam's Grill"</p>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-yellow-500">★★★★☆</span>
+                    </div>
+                    <p class="text-gray-700 italic">"The Suya was perfectly spicy. I love that I could see the 24-hour video, it gave me confidence to order. Payment was easy and I got my food in 20 minutes."</p>
+                </div>
+                <!-- Review Card 3 -->
+                <div class="bg-white rounded-lg shadow-lg p-6 meal-card" style="animation-delay: 300ms;">
+                    <div class="flex items-center mb-4">
+                        <img src="https://images.unsplash.com/photo-1556157382-97eda2d622e3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=200&q=80" 
+                             onerror="this.src='https://placehold.co/100x100/e2e8f0/64748b?text=User'"
+                             alt="User avatar" class="h-12 w-12 rounded-full object-cover mr-4">
+                        <div>
+                            <h4 class="font-semibold text-lg">Emeka Ibe</h4>
+                            <p class="text-gray-500 text-sm">on "Tunde's Pots"</p>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-yellow-500">★★★☆☆</span>
+                    </div>
+                    <p class="text-gray-700 italic">"Took a chance on this new seller. The Amala was good, platform said it was from yesterday so I microwaved it. Tasted fine. The platform warning was helpful."</Fp>
+                </div>
+            </div>
+        </section>
+        
+        <!-- ======================= -->
+        <!--   Become a Seller Page  -->
+        <!-- ======================= -->
+        <section id="seller" class="page-section">
+            <div class="text-center">
+                <h1 class="text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-green-600 to-blue-600 mb-4">Join Nigeria's Home-Cook Community</h1>
+                <p class="text-xl text-gray-700 max-w-3xl mx-auto mb-12">Turn your passion for cooking into a business. Don't let extra food waste—sell it on FoodLink. We make onboarding seamless.</p>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-xl p-8 md:p-12">
+                <h2 class="text-2xl font-bold text-center mb-10">Get Started in 4 Simple Steps</h2>
+                <div class="grid md:grid-cols-4 gap-8">
+                    <!-- Step 1 -->
+                    <div class="text-center transform transition-transform hover:scale-105">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-gradient-to-r from-blue-100 to-purple-100 text-blue-600 text-2xl font-bold mx-auto mb-4">1</div>
+                        <h3 class="text-xl font-semibold mb-2">Sign Up</h3>
+                        <p class="text-gray-600">Create your kitchen profile with your phone number. It's fast and secure.</p>
+                    </div>
+                    <!-- Step 2 -->
+                    <div class="text-center transform transition-transform hover:scale-105">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-gradient-to-r from-green-100 to-teal-100 text-green-600 text-2xl font-bold mx-auto mb-4">2</div>
+                        <h3 class="text-xl font-semibold mb-2">Get Verified</h3>
+                        <p class="text-gray-600">Start your NAFDAC & CAC registration directly from your dashboard. Our system guides you seamlessly.</p>
+                    </div>
+                    <!-- Step 3 -->
+                    <div class="text-center transform transition-transform hover:scale-105">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-gradient-to-r from-pink-100 to-orange-100 text-pink-600 text-2xl font-bold mx-auto mb-4">3</div>
+                        <h3 class="text-xl font-semibold mb-2">Post Your Meal</h3>
+                        <p class="text-gray-600">Upload a short 24-hour video, set the portions, and *critically* set the preparation time.</p>
+                    </div>
+                    <!-- Step 4 -->
+                    <div class="text-center transform transition-transform hover:scale-105">
+                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-gradient-to-r from-yellow-100 to-amber-100 text-yellow-600 text-2xl font-bold mx-auto mb-4">4</div>
+                        <h3 class="text-xl font-semibold mb-2">Get Paid</h3>
+                        <p class="text-gray-600">Funds are released to you from our secure escrow after a successful delivery.</p>
+                    </div>
+                </div>
+                <div class="text-center mt-12">
+                    <button onclick="showModal('authModal')" class="btn-gradient-primary btn-soft py-3 px-8 text-lg">
+                        Start Selling Today
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- ======================= -->
+        <!--   Seller Profile Page   -->
+        <!-- ======================= -->
+        <section id="seller-profile" class="page-section">
+            <!-- Profile Header -->
+            <div>
+                <div class="h-48 md:h-64 rounded-lg overflow-hidden relative shadow-lg">
+                    <img id="profile-main-image" src="https://images.unsplash.com/photo-1563379926898-05f4575a457f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=1200&q=80" 
+                         onerror="this.src='https://placehold.co/1200x400/e2e8f0/64748b?text=Kitchen+Banner'"
+                         alt="Seller main image" class="w-full h-full object-cover transition-all duration-500">
+                </div>
+                <!-- Profile Gallery Thumbnails -->
+                <div class="flex space-x-2 -mt-10 relative z-20 px-4 md:px-8">
+                    <img src="https://images.unsplash.com/photo-1563379926898-05f4575a457f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=200&q=80"
+                         alt="Jollof Thumbnail"
+                         class="h-16 w-16 rounded-lg object-cover border-2 border-white cursor-pointer shadow-md transition-transform hover:scale-110"
+                         onclick="changeProfileImage(this.src)">
+                    <img src="https://images.unsplash.com/photo-1600913912621-6d75b36873c5?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=200&q=80"
+                         alt="Efo Riro Thumbnail"
+                         class="h-16 w-16 rounded-lg object-cover border-2 border-white cursor-pointer shadow-md transition-transform hover:scale-110"
+                         onclick="changeProfileImage(this.src)">
+                    <img src="https://placehold.co/200x200/f87171/ffffff?text=My+Kitchen"
+                         alt="Kitchen Thumbnail"
+                         class="h-16 w-16 rounded-lg object-cover border-2 border-white cursor-pointer shadow-md transition-transform hover:scale-110"
+                         onclick="changeProfileImage(this.src)">
+                </div>
+                
+                <div class="flex flex-col md:flex-row md:items-end -mt-10 md:-mt-16 px-4 md:px-8 z-10 relative">
+                    <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=200&q=80" 
+                         onerror="this.src='https://placehold.co/150x150/e2e8f0/64748b?text=Bisi'"
+                         alt="Seller profile" class="h-32 w-32 rounded-full border-4 border-white shadow-lg object-cover">
+                    <div class="md:ml-6 mt-4 md:mt-0">
+                        <h1 id="profile-name" class="text-3xl font-bold">Bisi's Kitchen</h1>
+                        <div id="profile-ticks" class="flex flex-wrap gap-2 mt-2">
+                            <span class="flex items-center text-sm font-medium bg-green-100 text-green-700 py-1 px-3 rounded-full">NAFDAC Verified</span>
+                            <span class="flex items-center text-sm font-medium bg-blue-100 text-blue-700 py-1 px-3 rounded-full">CAC Registered</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4 md:px-8 mt-4 bg-white rounded-lg shadow-sm">
+                    <p id="profile-bio" class="text-gray-700 text-lg mb-4">Lagos-born, Cordon Bleu-trained. I bring love and smoke to my jollof. All my meals are prepared with the freshest ingredients, and my kitchen is NAFDAC & CAC verified for your peace of mind. Eat with confidence!</p>
+                    <div class="flex flex-wrap gap-4 text-gray-600">
+                        <span>Joined: <span class="font-semibold text-black">Oct 2025</span></span>
+                        <span class="hidden md:inline">|</span>
+                        <span>Total Orders: <span class="font-semibold text-black">128</span></span>
+                        <span class="hidden md:inline">|</span>
+                        <span>Rating: <span class="font-semibold text-yellow-500">4.8 ★</span> <span class="text-sm">(12 reviews)</span></span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Profile Tabs -->
+            <div class="mt-8">
+                <div class="border-b border-gray-200">
+                    <nav class="flex space-x-8 -mb-px">
+                        <button class="profile-tab-link active py-4 px-1 border-b-2 border-red-600 text-red-600 font-semibold" data-tab="profile-meals">
+                            Meals for Sale
+                        </button>
+                        <button class="profile-tab-link py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-semibold" data-tab="profile-reviews">
+                            Reviews (12)
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Profile Meals Content -->
+                <div id="profile-meals" class="profile-tab-content active mt-8">
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <!-- Meal Card 1 (from profile) -->
+                        <div class="bg-white rounded-lg shadow-lg overflow-hidden group">
+                            <img src="https://images.unsplash.com/photo-1563379926898-05f4575a457f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=800&q=80" 
+                                 alt="A delicious plate of Jollof rice" class="h-56 w-full object-cover transform transition-transform duration-500 group-hover:scale-110">
+                            <div class="p-6">
+                                <h3 class="text-2xl font-bold mb-2">Smoky Jollof Rice</h3>
+                                <div class="freshness-status mb-3" data-prepare-time="2025-10-28T08:15:00+01:00"></div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-2xl font-bold text-green-600">₦2,500</span>
+                                    <span class="text-gray-500">(3 left)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Meal Card 2 (from profile) -->
+                        <div class="bg-white rounded-lg shadow-lg overflow-hidden group">
+                            <img src="https://images.unsplash.com/photo-1600913912621-6d75b36873c5?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=800&q=80" 
+                                 alt="A rich bowl of Efo Riro soup" class="h-56 w-full object-cover transform transition-transform duration-500 group-hover:scale-110">
+                            <div class="p-6">
+                                <h3 class="text-2xl font-bold mb-2">Efo Riro & Pounded Yam</h3>
+                                <span class="bg-blue-100 text-blue-700 py-1 px-3 rounded-full text-xs font-bold mb-3 inline-block">Made to Order</span>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-2xl font-bold text-green-600">₦3,500</span>
+                                    <span class="text-blue-600 font-semibold">(Order by 4 PM)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Profile Reviews Content -->
+                <div id="profile-reviews" class="profile-tab-content mt-8">
+                    <div class="space-y-6">
+                        <!-- Review 1 -->
+                        <div class="bg-gray-50 p-4 rounded-lg border">
+                            <div class="flex items-center mb-2">
+                                <h5 class="font-semibold">David Okon</h5>
+                                <span class="text-yellow-500 ml-3">★★★★★</span>
+                            </div>
+                            <p class="text-gray-700 italic">"The Jollof was just like my grandmother's! I love that I could see it was made 30 mins ago. It was still hot! Bisi is NAFDAC verified so I felt very safe ordering."</p>
+                        </div>
+                        <!-- Review 2 -->
+                        <div class="bg-gray-50 p-4 rounded-lg border">
+                            <div class="flex items-center mb-2">
+                                <h5 class="font-semibold">Chioma Nwosu</h5>
+                                <span class="text-yellow-500 ml-3">★★★★★</span>
+                            </div>
+                            <p class="text-gray-700 italic">"I pre-ordered the Efo Riro for my family dinner. It was fresh, delicious, and saved me so much time. Bisi is a fantastic cook. The escrow payment made me feel secure."</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+    </main>
+    
+    <!-- Social Proof Notification -->
+    <div id="social-proof" class="fixed bottom-5 left-5 bg-white shadow-lg rounded-lg p-4 flex items-center gap-3 z-50 transform translate-y-20 opacity-0">
+        <img src="https://images.unsplash.com/photo-1563379926898-05f4575a457f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=100&q=80" 
+             onerror="this.src='https://placehold.co/50x50/e2e8f0/64748b?text=Food'"
+             id="proof-image" class="h-12 w-12 rounded-lg object-cover">
+        <div>
+            <p class="text-sm text-gray-500">Someone in <span id="proof-location" class="font-semibold text-black">Gwarinpa</span> just ordered</p>
+            <p class="text-md font-bold text-blue-600" id="proof-meal">Smoky Jollof Rice</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-gray-300 mt-16">
+        <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                <div>
+                    <h5 class="font-bold text-white text-lg mb-3">FoodLink</h5>
+                    <a href="#" class="block hover:text-red-300 transition-colors" onclick="showPage('home')">Home</a>
+                    <a href="#" class="block hover:text-red-300 transition-colors" onclick="showModal('authModal')">Sign Up</a>
+                    <a href="#" class="block hover:text-red-300 transition-colors" onclick="showPage('seller')">Sell on FoodLink</a>
+                </div>
+                <div>
+                    <h5 class="font-bold text-white text-lg mb-3">Discover</h5>
+                    <a href="#" class="block hover:text-red-300 transition-colors" onclick="showPage('nearby')">Meals Nearby</a>
+                    <a href="#" class="block hover:text-red-300 transition-colors" onclick="showPage('reviews')">User Reviews</a>
+                </div>
+                <div>
+                    <h5 class="font-bold text-white text-lg mb-3">Trust & Safety</h5>
+                    <a href="#" class="block hover:text-red-300 transition-colors">NAFDAC Partnership</a>
+                    <a href="#" class="block hover:text-red-300 transition-colors">CAC Verification</a>
+                    <a href="#" class="block hover:text-red-300 transition-colors">Escrow Protection</a>
+                </div>
+                <div>
+                    <h5 class="font-bold text-white text-lg mb-3">Support</h5>
+                    <a href="#" class="block hover:text-red-300 transition-colors">Help Center</a>
+                    <a href="#" class="block hover:text-red-300 transition-colors">Contact Us</a>
+                </div>
+            </div>
+            <div class="mt-12 pt-8 border-t border-gray-700 text-center">
+                <p>&copy; 2025 FoodLink Nigeria. All rights reserved. Connecting kitchens, reducing waste.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- All Modals (Auth, Video, Message) -->
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal">
+        <div class="modal-content bg-white w-full max-w-md m-4 p-6 rounded-lg shadow-2xl relative">
+            <button onclick="hideModal('authModal')" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600 text-3xl">&times;</button>
+            <div class="mb-4 border-b border-gray-200">
+                <nav class="flex -mb-px">
+                    <button class="tab-link active py-4 px-6 border-b-2 border-red-600 text-red-600 font-semibold" data-tab="signup">Sign Up</button>
+                    <button class="tab-link py-4 px-6 border-b-2 border-transparent text-gray-500 hover:text-gray-700" data-tab="login">Login</button>
+                </nav>
+            </div>
+            <!-- Sign Up Form -->
+            <div id="signup" class="tab-content active">
+                <h2 class="text-2xl font-bold text-center mb-4">Create Your Account</h2>
+                <form id="signup-form">
+                    <div class="mb-4">
+                        <label for="signup-phone" class="block text-sm font-medium text-gray-700">Phone Number (Required)</label>
+                        <input type="tel" id="signup-phone" placeholder="+234 801 234 5678" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="signup-email" class="block text-sm font-medium text-gray-700">Email (Optional)</label>
+                        <input type="email" id="signup-email" placeholder="you@example.com" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="signup-password" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="signup-password" placeholder="••••••••" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500">
+                    </div>
+                    <button type="submit" class="w-full btn-gradient-primary py-3">Create Account</button>
+                </form>
+            </div>
+            <!-- Login Form -->
+            <div id="login" class="tab-content">
+                <h2 class="text-2xl font-bold text-center mb-4">Welcome Back!</h2>
+                <form id="login-form">
+                    <div class="mb-4">
+                        <label for="login-user" class="block text-sm font-medium text-gray-700">Phone or Email</label>
+                        <input type="text" id="login-user" placeholder="Enter your phone or email" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="login-password" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="login-password" placeholder="••••••••" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500">
+                    </div>
+                    <button type="submit" class="w-full btn-gradient-primary py-3">Login</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 24-Hour Video Modal -->
+    <div id="videoModal" class="modal">
+        <div class="modal-content bg-white w-full max-w-lg m-4 p-6 rounded-lg shadow-2xl text-center relative">
+            <button onclick="hideModal('videoModal')" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600 text-3xl">&times;</button>
+            <h3 id="video-title" class="text-2xl font-bold mb-4">24-Hour Freshness Video</h3>
+            <p id="video-seller" class="text-lg text-gray-600 mb-4"></p>
+            <div class="w-full bg-gray-900 aspect-video rounded-lg flex items-center justify-center text-white mb-4">
+                (Mock 24-Hour Video Plays Here)
+            </div>
+            <div class="bg-red-100 text-red-700 p-3 rounded-lg font-semibold">
+                This offer and video will expire in <span id="video-timer">12h 15m</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Modal -->
+    <div id="messageModal" class="modal">
+        <div class="modal-content bg-white w-full max-w-sm m-4 p-6 rounded-lg shadow-2xl text-center">
+            <h3 id="message-title" class="text-xl font-bold mb-4"></h3>
+            <p id="message-text" class="text-gray-600 mb-6"></p>
+            <button onclick="hideModal('messageModal')" class="btn-gradient-primary">Got it</button>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // --- Page Navigation ---
+        const pageSections = document.querySelectorAll('.page-section');
+        const navLinks = document.querySelectorAll('.nav-link');
+        let map;
+        let mapInitialized = false;
+
+        function showPage(pageId) {
+            pageSections.forEach(section => section.classList.remove('active'));
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) targetPage.classList.add('active');
+            
+            navLinks.forEach(link => {
+                const linkPage = link.dataset.page;
+                // Special handling for seller profile, keep 'Home' active
+                if (pageId.startsWith('seller') && linkPage === 'home') {
+                    link.classList.add('text-red-600', 'font-semibold');
+                    link.classList.remove('text-gray-600');
+                } else if (linkPage === pageId) {
+                    link.classList.add('text-red-600', 'font-semibold');
+                    link.classList.remove('text-gray-600');
+                } else {
+                    link.classList.remove('text-red-600', 'font-semibold');
+                    link.classList.add('text-gray-600');
+                }
+            });
+            
+            document.getElementById('mobile-menu').classList.add('hidden');
+            
+            if (pageId === 'nearby' && !mapInitialized) {
+                initMap();
+                mapInitialized = true;
+            }
+            
+            // Re-run freshness calculator when a page with potential cards is shown
+            if (pageId === 'home' || pageId === 'nearby' || pageId === 'seller-profile') {
+                updateFreshnessStatus();
+            }
+            
+            window.scrollTo(0, 0);
+        }
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage(link.dataset.page);
+            });
+        });
+
+        // --- Mobile Menu ---
+        document.getElementById('mobile-menu-button').addEventListener('click', () => {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        });
+
+        // --- Modal ---
+        function showModal(modalId) { document.getElementById(modalId)?.classList.add('active'); }
+        function hideModal(modalId) { document.getElementById(modalId)?.classList.remove('active'); }
+        
+        window.addEventListener('click', (event) => {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        });
+
+        // --- Message Modal ---
+        function showMessage(title, text) {
+            document.getElementById('message-title').textContent = title;
+            document.getElementById('message-text').textContent = text;
+            showModal('messageModal');
+        }
+        
+        // --- Video Modal ---
+        function showVideo(sellerName) {
+            document.getElementById('video-seller').textContent = `From ${sellerName}`;
+            document.getElementById('video-timer').textContent = "12h 15m"; 
+            showModal('videoModal');
+        }
+        
+        // --- Profile Page Gallery ---
+        function changeProfileImage(newSrc) {
+            const mainImage = document.getElementById('profile-main-image');
+            if (mainImage) {
+                mainImage.style.opacity = 0;
+                setTimeout(() => {
+                    mainImage.src = newSrc.replace('w=200', 'w=1200'); // Get higher res
+                    mainImage.style.opacity = 1;
+                }, 300);
+            }
+        }
+
+        // --- Tab Systems (Auth, Meal, Profile) ---
+        function initTabs(linkClass, contentClass) {
+            const tabLinks = document.querySelectorAll(linkClass);
+            const tabContents = document.querySelectorAll(contentClass);
+            const activeClass = linkClass === '.tab-link' ? 'border-red-600' : (linkClass === '.meal-tab-link' ? 'text-orange-600' : 'text-red-600');
+
+            tabLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    const tabId = link.dataset.tab;
+                    tabLinks.forEach(l => l.classList.remove('active', activeClass, 'border-red-600', 'border-orange-300'));
+                    tabLinks.forEach(l => l.classList.add('text-gray-500', 'border-transparent'));
+                    link.classList.add('active', activeClass);
+                    link.classList.remove('text-gray-500', 'border-transparent');
+                    if(linkClass === '.tab-link') link.classList.add('border-red-600');
+                    if(linkClass === '.meal-tab-link') link.classList.add('border-orange-300');
+                    if(linkClass === '.profile-tab-link') link.classList.add('border-red-600');
+                    
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+        }
+        
+        initTabs('.tab-link', '.tab-content'); // Auth Modal
+        initTabs('.meal-tab-link', '.meal-tab-content'); // Homepage Meals
+        initTabs('.profile-tab-link', '.profile-tab-content'); // Seller Profile
+        
+
+        // --- Mock Auth Forms ---
+        document.getElementById('signup-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            hideModal('authModal');
+            showMessage('Welcome to FoodLink!', 'Your account is created. We sent a confirmation code to your phone.');
+        });
+        
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            hideModal('authModal');
+            showMessage('Welcome Back!', 'You are now logged in. Find a meal near you!');
+        });
+        
+        // --- DYNAMIC FRESHNESS SYSTEM ---
+        
+        // Hardcoded current time for demo consistency, as requested.
+        const MOCK_CURRENT_TIME = new Date("2025-10-28T08:39:00+01:00");
+
+        function timeAgo(date) {
+            const seconds = Math.floor((MOCK_CURRENT_TIME - date) / 1000);
+            const minutes = Math.floor(seconds / 60);
+            const hours = Math.floor(minutes / 60);
+            const days = Math.floor(hours / 24);
+
+            if (seconds < 60) return "just now";
+            if (minutes < 60) return `${minutes} min${minutes > 1 ? 's' : ''} ago`;
+            if (hours < 24) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+            if (days === 1) return `yesterday at ${date.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}`;
+            return `on ${date.toLocaleDateString('en-NG')}`;
+        }
+        
+        function updateFreshnessStatus() {
+            const freshnessElements = document.querySelectorAll('.freshness-status');
+            
+            freshnessElements.forEach(el => {
+                const prepareTimeStr = el.dataset.prepareTime;
+                if (!prepareTimeStr) return;
+                
+                const preparedDate = new Date(prepareTimeStr);
+                const diffInMinutes = Math.floor((MOCK_CURRENT_TIME - preparedDate) / (1000 * 60));
+                
+                let statusClass, statusText, timeText;
+                
+                if (diffInMinutes <= 90) { // 1.5 hours
+                    statusClass = 'bg-green-100 text-green-700 pulse-fresh';
+                    statusText = 'Fresh & Hot';
+                } else if (diffInMinutes <= 360) { // 6 hours
+                    statusClass = 'bg-yellow-100 text-yellow-700';
+                    statusText = 'Prepared Today';
+                } else {
+                    statusClass = 'bg-blue-100 text-blue-700';
+                    statusText = 'Refrigerated (Microwave)';
+                }
+                
+                timeText = `Prepared: ${preparedDate.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })} (${timeAgo(preparedDate)})`;
+
+                el.innerHTML = `
+                    <span class="py-1 px-3 rounded-full text-xs font-bold ${statusClass}">${statusText}</span>
+                    <p class="text-xs text-gray-500 mt-1">${timeText}</p>
+                `;
+            });
+        }
+        
+        // --- Leaflet Map Initialization ---
+        function initMap() {
+            // Set default location to Kubwa, FCT
+            map = L.map('map').setView([9.146, 7.358], 13); // Kubwa Coords
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }).addTo(map);
+            
+            // Add mock markers for home-cooks in/near Kubwa
+            L.marker([9.146, 7.358]).addTo(map)
+                .bindPopup('<b>Bisi\'s Kitchen (NAFDAC, CAC)</b><br>Smoky Jollof Rice. ₦2,500');
+            L.marker([9.150, 7.360]).addTo(map)
+                .bindPopup('<b>Tunde\'s Pots (New Seller)</b><br>Amala & Gbegiri. ₦1,800');
+            L.marker([9.140, 7.350]).addTo(map)
+                .bindPopup('<b>Mallam\'s Grill (NAFDAC)</b><br>Spicy Beef Suya. ₦3,000');
+                
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const userLatLng = [position.coords.latitude, position.coords.longitude];
+                    map.setView(userLatLng, 14);
+                    L.marker(userLatLng, { /* icon options */ }).addTo(map)
+                      .bindPopup('<b>You are here!</b><br>Finding meals near you...').openPopup();
+                });
+            }
+        }
+        
+        // --- Social Proof Notification ---
+        const proofData = [
+            { location: 'Gwarinpa', meal: 'Smoky Jollof Rice', img: 'https://images.unsplash.com/photo-1563379926898-05f4575a457f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=100&q=80' },
+            { location: 'Kubwa', meal: 'Amala & Gbegiri', img: 'https://images.unsplash.com/photo-1604130082760-e478ce131758?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=100&q=80' },
+            { location: 'Dutse', meal: 'Spicy Beef Suya', img: 'https://images.unsplash.com/photo-1631515243349-e0cb75fb8621?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=100&q=80' },
+            { location: 'Dawaki', meal: 'Efo Riro', img: 'https://images.unsplash.com/photo-1600913912621-6d75b36873c5?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto:format&fit=crop&w=100&q=80' }
+        ];
+        let proofIndex = 0;
+
+        function showSocialProof() {
+            const proof = proofData[proofIndex];
+            const popUp = document.getElementById('social-proof');
+            
+            popUp.querySelector('#proof-image').src = proof.img;
+            popUp.querySelector('#proof-location').textContent = proof.location;
+            popUp.querySelector('#proof-meal').textContent = proof.meal;
+            
+            popUp.classList.add('show');
+            setTimeout(() => { popUp.classList.remove('show'); }, 5000);
+            proofIndex = (proofIndex + 1) % proofData.length;
+        }
+        
+        // --- Initial Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            showPage('home');
+            setInterval(showSocialProof, 8000); // Show proof every 8 seconds
+            updateFreshnessStatus(); // Initial run for freshness
+        });
+    </script>
+
+</body>
+</html>
+
+
